@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart File Converter</title>
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      background: #f6f8fa;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .container {
+      background: #fff;
+      padding: 40px;
+      border-radius: 20px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+      width: 420px;
+      text-align: center;
+    }
+
+    h1 {
+      color: #333;
+      font-weight: 700;
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      display: block;
+      width: 100%;
+      margin: 10px 0;
+      padding: 15px;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 600;
+      color: white;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .pdf-to-word { background: #e63946; }
+    .word-to-pdf { background: #1d4ed8; }
+    .img-to-pdf  { background: #f4a300; }
+
+    .btn:hover { opacity: 0.9; }
+
+    input[type="file"] {
+      display: none;
+    }
+
+    .status {
+      margin-top: 20px;
+      font-weight: 600;
+      color: #555;
+    }
+
+    .progress {
+      margin-top: 10px;
+      height: 8px;
+      width: 100%;
+      background: #eee;
+      border-radius: 5px;
+      overflow: hidden;
+      display: none;
+    }
+
+    .progress-bar {
+      height: 8px;
+      width: 0;
+      background: #4ade80;
+      transition: width 0.3s;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Smart File Converter</h1>
+
+    <button class="btn pdf-to-word" onclick="selectFile('pdf-to-word')">🔴 Convert PDF → Word</button>
+    <button class="btn word-to-pdf" onclick="selectFile('word-to-pdf')">🔵 Convert Word → PDF</button>
+    <button class="btn img-to-pdf" onclick="selectFile('img-to-pdf')">🟡 Convert Image → PDF</button>
+
+    <input type="file" id="fileInput" />
+    <div class="status" id="status"></div>
+    <div class="progress">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+  </div>
+
+  <script>
+    let currentType = "";
+
+    function selectFile(type) {
+      currentType = type;
+      document.getElementById("fileInput").click();
+    }
+
+    document.getElementById("fileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const status = document.getElementById("status");
+      const progress = document.querySelector(".progress");
+      const bar = document.getElementById("progressBar");
+
+      status.textContent = "Uploading...";
+      progress.style.display = "block";
+      bar.style.width = "30%";
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      let endpoint = "";
+      if (currentType === "pdf-to-word") endpoint = "/convert/pdf-to-word";
+      else if (currentType === "word-to-pdf") endpoint = "/convert/word-to-pdf";
+      else endpoint = "/convert/image-to-pdf";
+
+      try {
+        const response = await fetch(`http://localhost:5000${endpoint}`, {
+          method: "POST",
+          body: formData,
+        });
+
+        if (!response.ok) throw new Error("Conversion failed");
+
+        bar.style.width = "80%";
+        const blob = await response.blob();
+
+        bar.style.width = "100%";
+        status.textContent = "✅ Conversion Complete! Downloading...";
+
+        const link = document.createElement("a");
+        link.href = window.URL.createObjectURL(blob);
+        link.download = `converted.${currentType === "pdf-to-word" ? "docx" : "pdf"}`;
+        link.click();
+
+        setTimeout(() => {
+          progress.style.display = "none";
+          status.textContent = "";
+          bar.style.width = "0";
+        }, 2000);
+
+      } catch (err) {
+        console.error(err);
+        status.textContent = "❌ Conversion Failed!";
+        progress.style.display = "none";
+      }
+    });
+  </script>
+</body>
+</html>
